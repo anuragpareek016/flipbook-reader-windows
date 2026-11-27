@@ -74,13 +74,16 @@ await esbuild.build({
   legalComments: 'none',
 });
 
-// 4. Compact HTML & copy sound assets + pdfjs-dist runtime assets
+// 4. Compact HTML & copy sound/brand assets + pdfjs-dist runtime assets
 const rawHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const compactHtml = rawHtml.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').trim();
 fs.writeFileSync(path.join(OUT, 'public', 'index.html'), compactHtml, 'utf8');
 
-for (const mp3 of ['flipsound.mp3', 'flipsound-uppbeat.mp3']) {
-  fs.copyFileSync(path.join(ROOT, 'public', mp3), path.join(OUT, 'public', mp3));
+for (const asset of ['flipsound.mp3', 'flipsound-uppbeat.mp3', 'openfrontier-logo.png', 'openfrontier-mark.png', 'openfrontier-badge.png']) {
+  const srcAsset = path.join(ROOT, 'public', asset);
+  if (fs.existsSync(srcAsset)) {
+    fs.copyFileSync(srcAsset, path.join(OUT, 'public', asset));
+  }
 }
 if (fs.existsSync(path.join(ROOT, 'build', 'icon.ico'))) {
   fs.copyFileSync(path.join(ROOT, 'build', 'icon.ico'), path.join(OUT, 'icon.ico'));

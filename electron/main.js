@@ -76,15 +76,18 @@ async function openPdfPathInWindow(pdfPath) {
 }
 
 function showNativeAboutDialog() {
+  const { publicDir } = getBundlePaths();
+  const badgePath = path.join(publicDir, 'openfrontier-badge.png');
+  const brandIcon = fs.existsSync(badgePath) ? nativeImage.createFromPath(badgePath) : undefined;
   dialog.showMessageBox(mainWindow || undefined, {
     type: 'info',
+    ...(brandIcon && !brandIcon.isEmpty() ? { icon: brandIcon } : {}),
     title: 'About FlipBook Reader',
-    message: 'FlipBook Reader',
+    message: 'FlipBook Reader — OpenFrontier Labs',
     detail: [
       `Version ${app.getVersion()}`,
       '',
-      'FlipBook Reader is crafted by OpenFrontier Labs.',
-      'Developed by Anurag Pareek.',
+      'OpenFrontier Labs · Developed by Anurag Pareek',
       '',
       'Tactile PDF book reading with realistic 3D page-flip physics, continuous scroll, highlights, sticky tabs, margin notes, pinned pages, and offline focus sounds.',
       '',

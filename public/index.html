@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FlipBook Reader</title>
+  <link rel="stylesheet" href="/vendor/pdfjs/web/pdf_viewer.css" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body class="theme-charcoal">
+  <div id="app" class="app-root">
+    <!-- Subtle top-left book title + quick bookmark badge -->
+    <header class="top-bar" id="topBar">
+      <div class="top-bar-left">
+        <button id="btnOpenTop" class="top-chip" title="Open PDF Book (Ctrl+O)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+          <span id="bookTitleLabel" class="book-title-text">FlipBook Reader</span>
+        </button>
+      </div>
+      <div class="top-bar-right" id="topBarRight" hidden>
+        <button id="btnMagnifier" class="icon-chip" title="Magnifying Glass (M)" aria-label="Toggle magnifying glass">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M10.5 3.25a7.25 7.25 0 1 0 4.38 13.02l4.42 4.43a1.35 1.35 0 0 0 1.9-1.9l-4.43-4.42A7.25 7.25 0 0 0 10.5 3.25Zm-4.7 7.25a4.7 4.7 0 1 1 9.4 0 4.7 4.7 0 0 1-9.4 0Z"/>
+            <path d="M10.5 7.1a3.4 3.4 0 0 0-3.4 3.4.9.9 0 0 0 1.8 0 1.6 1.6 0 0 1 1.6-1.6.9.9 0 0 0 0-1.8Z"/>
+          </svg>
+        </button>
+        <button id="btnFocusCurtain" class="icon-chip" title="Focus Reading Line Curtain (R)" aria-label="Toggle focus reading line curtain" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <rect x="3" y="3.5" width="18" height="4" rx="1.5" opacity="0.45"/>
+            <rect x="2" y="9.5" width="20" height="5" rx="2"/>
+            <rect x="3" y="16.5" width="18" height="4" rx="1.5" opacity="0.45"/>
+          </svg>
+        </button>
+        <button id="btnDarkRead" class="icon-chip" title="Dark Mode Reading (D)" aria-label="Toggle dark reading mode">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M21.05 13.38a.85.85 0 0 0-1.05-.13A6.95 6.95 0 0 1 10.75 4a.85.85 0 0 0-.97-1.15A9.35 9.35 0 1 0 21.15 14.35a.85.85 0 0 0-.1-.97Z"/>
+          </svg>
+        </button>
+        <button id="btnHighlightsTop" class="icon-chip" title="Reader Panel: Contents, Search, Saves &amp; Text (H)" aria-label="Open reader panel (Contents, Search, Saves, Text)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M5.25 3A2.75 2.75 0 0 0 2.5 5.75v12.5A2.75 2.75 0 0 0 5.25 21h13.5a2.75 2.75 0 0 0 2.75-2.75V5.75A2.75 2.75 0 0 0 18.75 3H5.25Zm9.5 2v14h4a.75.75 0 0 0 .75-.75V5.75a.75.75 0 0 0-.75-.75h-4Zm1.5 3.25a.75.75 0 0 1 .75-.75h1.25a.75.75 0 0 1 0 1.5H17a.75.75 0 0 1-.75-.75Zm.75 3a.75.75 0 0 0 0 1.5h1.25a.75.75 0 0 0 0-1.5H17Zm-.75 3.75a.75.75 0 0 1 .75-.75h1.25a.75.75 0 0 1 0 1.5H17a.75.75 0 0 1-.75-.75Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sticky Tab Creator / Editor Popover -->
+    <div id="stickyTabPopover" class="popover-panel sticky-tab-popover" hidden role="dialog" aria-label="Sticky tab editor">
+      <div class="sticky-pop-head">
+        <span>Edge Sticky Tab</span>
+        <span id="stickyTabPageTag" class="sticky-pop-page">Page 1</span>
+      </div>
+      <div id="stickyTabSpreadPick" class="sticky-pop-spread" hidden>
+        <button type="button" id="btnStickySideLeft" class="sticky-side-btn active">Left p. 1</button>
+        <button type="button" id="btnStickySideRight" class="sticky-side-btn">Right p. 2</button>
+      </div>
+      <input id="stickyTabLabelInput" class="sticky-label-input" type="text" maxlength="18" placeholder="Ch 4, Imp, Doubt…" autocomplete="off" />
+      <div class="sticky-quick-chips" id="stickyQuickChips">
+        <button type="button" class="sticky-chip" data-label="Ch">Ch</button>
+        <button type="button" class="sticky-chip" data-label="Imp">Imp</button>
+        <button type="button" class="sticky-chip" data-label="Doubt">Doubt</button>
+        <button type="button" class="sticky-chip" data-label="Formula">Formula</button>
+        <button type="button" class="sticky-chip" data-label="Revise">Revise</button>
+      </div>
+      <div class="sticky-color-row" id="stickyColorSwatches" role="radiogroup" aria-label="Sticky tab color">
+        <button type="button" class="sticky-color-dot color-coral active" data-color="coral" title="Coral Pink"></button>
+        <button type="button" class="sticky-color-dot color-amber" data-color="amber" title="Warm Amber"></button>
+        <button type="button" class="sticky-color-dot color-mint" data-color="mint" title="Fresh Mint"></button>
+        <button type="button" class="sticky-color-dot color-sky" data-color="sky" title="Sky Blue"></button>
+        <button type="button" class="sticky-color-dot color-violet" data-color="violet" title="Soft Violet"></button>
+      </div>
+      <div class="sticky-pop-actions">
+        <button type="button" id="btnStickyTabRemove" class="btn-small btn-danger-subtle" hidden>Remove</button>
+        <button type="button" id="btnStickyTabSave" class="btn-small sticky-save-btn">Save Tab</button>
+      </div>
+    </div>
+
+    <!-- Margin Sticky Note Hover Preview & Editor Popover -->
+    <div id="marginNoteHoverCard" class="popover-panel margin-note-hover-card" hidden aria-hidden="true">
+      <div class="margin-hover-head">
+        <span id="marginHoverColorDot" class="margin-hover-dot"></span>
+        <span id="marginHoverTitle">Sticky Note</span>
+      </div>
+      <div id="marginHoverText" class="margin-hover-text"></div>
+      <canvas id="marginHoverThumb" class="margin-hover-thumb" hidden></canvas>
+    </div>
+
+    <div id="marginNotePopover" class="popover-panel margin-note-popover" hidden role="dialog" aria-label="Margin sticky note editor">
+      <div class="sticky-pop-head">
+        <span>Margin Sticky Note</span>
+        <span id="marginNotePageTag" class="sticky-pop-page">Page 1</span>
+      </div>
+      <textarea id="marginNoteTextInput" class="margin-note-textarea" rows="4" maxlength="2000" placeholder="Write key concept, trick, or formula…"></textarea>
+      <div id="marginNoteSnipPreviewWrap" class="margin-note-snip-wrap" hidden>
+        <canvas id="marginNoteSnipPreviewCanvas" class="margin-note-snip-canvas"></canvas>
+        <div class="margin-note-snip-actions">
+          <button type="button" id="btnMarginNoteCopySnip" class="btn-small">Copy 3× PNG</button>
+          <button type="button" id="btnMarginNoteDetachSnip" class="btn-small btn-danger-subtle">Remove Image</button>
+        </div>
+      </div>
+      <div class="sticky-color-swatches" id="marginNoteColors" role="group" aria-label="Post-it color">
+        <button type="button" class="sticky-color-dot color-amber active" data-color="yellow" title="Sunny Yellow"></button>
+        <button type="button" class="sticky-color-dot color-sky" data-color="blue" title="Sky Blue"></button>
+        <button type="button" class="sticky-color-dot color-mint" data-color="mint" title="Fresh Mint"></button>
+        <button type="button" class="sticky-color-dot color-coral" data-color="coral" title="Warm Coral"></button>
+        <button type="button" class="sticky-color-dot color-violet" data-color="violet" title="Soft Violet"></button>
+      </div>
+      <div class="sticky-pop-actions">
+        <button type="button" id="btnMarginNoteDelete" class="btn-small btn-danger-subtle" hidden>Delete</button>
+        <button type="button" id="btnMarginNoteSave" class="btn-small sticky-save-btn">Save Note</button>
+      </div>
+    </div>
+
+    <!-- Page Right-Click Context Menu -->
+    <div id="pageContextMenu" class="popover-panel page-context-menu" hidden role="menu" aria-label="Page actions">
+      <div class="ctx-menu-head" id="ctxPageHeading">Page 1</div>
+      <button type="button" class="menu-item" id="ctxMarginNote" role="menuitem">
+        <span>Add Margin Sticky Note…</span>
+        <kbd>Alt+Click</kbd>
+      </button>
+      <button type="button" class="menu-item" id="ctxPinPage" role="menuitem">
+        <span id="ctxPinPageLabel">Pin Page as Reference</span>
+        <kbd>P</kbd>
+      </button>
+      <button type="button" class="menu-item" id="ctxSnipTool" role="menuitem">
+        <span>Snip Diagram / Equation…</span>
+        <kbd>S</kbd>
+      </button>
+      <div class="menu-divider"></div>
+      <button type="button" class="menu-item" id="ctxStickyTab" role="menuitem">
+        <span id="ctxStickyTabLabel">Add Sticky Tab…</span>
+        <kbd>⇧B</kbd>
+      </button>
+      <button type="button" class="menu-item ctx-danger-item" id="ctxStickyRemove" hidden role="menuitem">
+        <span>Remove Sticky Tab</span>
+      </button>
+      <button type="button" class="menu-item" id="ctxBookmark" role="menuitem">
+        <span id="ctxBookmarkLabel">Bookmark Page</span>
+        <kbd>B</kbd>
+      </button>
+      <div class="menu-divider" id="ctxSelDivider" hidden></div>
+      <button type="button" class="menu-item" id="ctxLookUp" hidden role="menuitem">
+        <span id="ctxLookUpLabel">Look Up</span>
+      </button>
+      <button type="button" class="menu-item" id="ctxTranslate" hidden role="menuitem">
+        <span id="ctxTranslateLabel">Translate</span>
+      </button>
+      <button type="button" class="menu-item" id="ctxCopyText" hidden role="menuitem">
+        <span>Copy Selected Text</span>
+        <kbd>Ctrl+C</kbd>
+      </button>
+    </div>
+
+    <!-- Main FlipBook Stage -->
+    <main class="stage" id="stage">
+      <!-- Empty / Welcome Dropzone State -->
+      <div class="welcome-overlay" id="welcomeOverlay">
+        <div class="welcome-card">
+          <div class="welcome-icon">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+          </div>
+          <h1>FlipBook Reader</h1>
+          <p class="welcome-sub">Drop any PDF book here to read with realistic corner-curl page flipping.</p>
+          <div class="welcome-actions">
+            <button type="button" id="btnWelcomePick" class="btn-primary">Open PDF File…</button>
+          </div>
+          <div id="welcomeRecentWrap" class="welcome-recent" hidden>
+            <div class="welcome-recent-title">Recent Books</div>
+            <div id="welcomeRecentList" class="welcome-recent-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Spinner -->
+      <div class="loading-overlay" id="loadingOverlay" hidden>
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Opening book…</div>
+      </div>
+
+      <!-- Drop Overlay -->
+      <div class="drop-overlay" id="dropOverlay" hidden>
+        <div class="drop-box">Drop PDF book to open</div>
+      </div>
+
+      <!-- Zoom/Pan Container (Book Flip Mode) -->
+      <div class="zoom-viewport" id="zoomViewport">
+        <div class="book-center-shift" id="bookCenterShift">
+          <div class="book-shell" id="bookShell" hidden>
+            <div class="book-drop-shadow" id="bookDropShadow"></div>
+            <div class="book-stack book-stack-left" id="bookStackLeft"></div>
+            <div class="book-stack book-stack-right" id="bookStackRight"></div>
+            <div class="book-edge-tabs book-edge-tabs-left" id="bookEdgeTabsLeft" aria-label="Left edge sticky tabs"></div>
+            <div class="book-edge-tabs book-edge-tabs-right" id="bookEdgeTabsRight" aria-label="Right edge sticky tabs"></div>
+            <div class="book-container" id="bookContainer"></div>
+            <div class="book-spine-shadow" id="bookSpineShadow"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Continuous Scroll Sticky Tabs Quick-Jump Rail -->
+      <div class="scroll-tabs-rail" id="scrollTabsRail" hidden aria-label="Sticky tabs quick jump"></div>
+
+      <!-- Continuous Scroll Container -->
+      <div class="scroll-viewport" id="scrollViewport" hidden>
+        <div class="scroll-pages" id="scrollPages"></div>
+      </div>
+
+      <!-- Top-Left Collected Read Pages Stack (Single-Page Book Flip mode) -->
+      <button id="singleCollectedStack" class="single-collected-stack" hidden title="Click to pull back previous page (←)" aria-label="Collected read pages stack">
+        <span class="scs-layer scs-layer-3"></span>
+        <span class="scs-layer scs-layer-2"></span>
+        <span class="scs-layer scs-layer-1"></span>
+        <div class="scs-top-card" id="scsTopCard"></div>
+        <div class="scs-tabs-rail" id="scsTabsRail" aria-hidden="true"></div>
+        <span class="scs-badge" id="scsBadge">Pg 1</span>
+      </button>
+      <div id="singleFlightLayer" class="single-flight-layer" aria-hidden="true"></div>
+
+      <!-- Mid-height side chevron arrows (FlipHTML5 style) -->
+      <button id="btnPrevArrow" class="side-nav side-nav-left" title="Previous Page (←)" aria-label="Previous Page" hidden>
+        <svg width="34" height="58" viewBox="0 0 24 44" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="17 6 7 22 17 38"/>
+        </svg>
+      </button>
+      <button id="btnNextArrow" class="side-nav side-nav-right" title="Next Page (→)" aria-label="Next Page" hidden>
+        <svg width="34" height="58" viewBox="0 0 24 44" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7 6 17 22 7 38"/>
+        </svg>
+      </button>
+
+      <!-- Floating Text Highlighter Toolbar -->
+      <div id="hlPopover" class="hl-popover" hidden role="toolbar" aria-label="Text highlight colors">
+        <button class="hl-swatch" data-color="yellow" title="Yellow highlight" aria-label="Yellow highlight"></button>
+        <button class="hl-swatch" data-color="green" title="Green highlight" aria-label="Green highlight"></button>
+        <button class="hl-swatch" data-color="blue" title="Blue highlight" aria-label="Blue highlight"></button>
+        <button class="hl-swatch" data-color="pink" title="Pink highlight" aria-label="Pink highlight"></button>
+        <button class="hl-swatch" data-color="orange" title="Orange highlight" aria-label="Orange highlight"></button>
+        <span id="hlPopoverDivider" class="hl-popover-divider" hidden></span>
+        <button id="btnHlDelete" class="hl-delete-btn" title="Delete highlight" aria-label="Delete highlight" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/>
+            <path d="M14 11v6"/>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Focus Reading Line Curtain (Spotlight Ruler Mode) -->
+      <div id="focusCurtainOverlay" class="focus-curtain-overlay" hidden>
+        <div id="focusCurtainBookBox" class="focus-curtain-book-box" aria-hidden="true">
+          <svg id="focusCurtainSvg" class="focus-curtain-svg" preserveAspectRatio="none">
+            <path id="focusCurtainVeilPath" fill-rule="evenodd" />
+          </svg>
+          <div id="focusCurtainBand" class="focus-curtain-band has-guides">
+            <div class="curtain-resize-n" data-curtain-resize="n" title="Drag to adjust spotlight top edge / height" aria-hidden="true"></div>
+            <div class="curtain-resize-s" data-curtain-resize="s" title="Drag to adjust spotlight bottom edge / height" aria-hidden="true"></div>
+            <div class="curtain-resize-w" data-curtain-resize="w" title="Drag to adjust spotlight left edge / length" aria-hidden="true"></div>
+            <div class="curtain-resize-e" data-curtain-resize="e" title="Drag to adjust spotlight right edge / length" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Magnifying Glass / Reading Bar -->
+      <div id="magnifierOverlay" class="mag-overlay" hidden>
+        <div id="magControlsPill" class="mag-controls-pill" role="toolbar" aria-label="Magnifying glass controls">
+          <div class="mag-seg" role="group" aria-label="Magnifier shape">
+            <button type="button" id="btnMagShapeCircle" class="mag-seg-btn active" data-mag-shape="circle" title="3D Circle Lens">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="7"/>
+                <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+              </svg>
+              <span>Circle</span>
+            </button>
+            <button type="button" id="btnMagShapeBar" class="mag-seg-btn" data-mag-shape="bar" title="3D Magnifying Bar">
+              <svg width="14" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <rect x="2" y="7" width="20" height="10" rx="3"/>
+              </svg>
+              <span>Bar</span>
+            </button>
+          </div>
+          <span class="mag-pill-sep"></span>
+          <button type="button" id="btnMagPowerDec" class="hud-step-btn" title="Decrease zoom power" aria-label="Decrease zoom power">−</button>
+          <span id="magPowerLabel" class="hud-readout">2.4×</span>
+          <button type="button" id="btnMagPowerInc" class="hud-step-btn" title="Increase zoom power" aria-label="Increase zoom power">+</button>
+          <span class="mag-pill-sep"></span>
+          <button type="button" id="btnMagSizeDec" class="hud-step-btn" title="Smaller lens / bar" aria-label="Decrease magnifier size">−</button>
+          <span id="magSizeLabel" class="mag-size-readout">196</span>
+          <button type="button" id="btnMagSizeInc" class="hud-step-btn" title="Larger lens / bar" aria-label="Increase magnifier size">+</button>
+          <span class="mag-pill-sep"></span>
+          <button type="button" id="btnMagFollow" class="mag-mode-btn" title="Place on book (drag) or Follow cursor" aria-label="Toggle Place or Follow cursor">Drag &amp; Place</button>
+          <button type="button" id="btnMagClose" class="hud-stop-btn" title="Close Magnifying Glass (M)" aria-label="Close magnifying glass">✕</button>
+        </div>
+
+        <div id="magLens" class="mag-lens mag-shape-circle" role="application" aria-label="Magnifying glass lens">
+          <div class="mag-glass-frame" id="magGlassFrame">
+            <canvas id="magCanvas" class="mag-canvas"></canvas>
+            <div class="mag-glass-glare" aria-hidden="true"></div>
+            <div class="mag-bar-guide" aria-hidden="true"></div>
+          </div>
+          <div class="mag-resize-e" data-mag-resize="e" title="Drag to widen bar" aria-hidden="true"></div>
+          <div class="mag-resize-s" data-mag-resize="s" title="Drag to resize bar height" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Focus Curtain Controls Pill (layered above Magnifier lens) -->
+      <div id="focusCurtainPill" class="mag-controls-pill focus-curtain-pill" hidden role="toolbar" aria-label="Focus reading line curtain controls">
+        <div class="mag-seg" role="group" aria-label="Spotlight line height presets">
+          <button type="button" id="btnCurtain1L" class="mag-seg-btn" data-curtain-lines="1" title="Single line strip (32px)">1L</button>
+          <button type="button" id="btnCurtain2L" class="mag-seg-btn active" data-curtain-lines="2" title="Two-line strip (54px)">2L</button>
+          <button type="button" id="btnCurtain3L" class="mag-seg-btn" data-curtain-lines="3" title="Three-line strip (78px)">3L</button>
+          <button type="button" id="btnCurtain4L" class="mag-seg-btn" data-curtain-lines="4" title="Four-line strip (104px)">4L</button>
+        </div>
+        <span class="mag-pill-sep"></span>
+        <span class="curtain-ctrl-label" title="Spotlight height">Size</span>
+        <button type="button" id="btnCurtainHeightDec" class="hud-step-btn" title="Smaller spotlight size (−)" aria-label="Decrease spotlight size">−</button>
+        <span id="curtainHeightLabel" class="hud-readout curtain-readout">54px</span>
+        <button type="button" id="btnCurtainHeightInc" class="hud-step-btn" title="Larger spotlight size (+)" aria-label="Increase spotlight size">+</button>
+        <span class="mag-pill-sep"></span>
+        <span class="curtain-ctrl-label" title="Spotlight horizontal length">Length</span>
+        <button type="button" id="btnCurtainLengthDec" class="hud-step-btn" title="Shorter spotlight length (−)" aria-label="Decrease spotlight length">−</button>
+        <span id="curtainLengthLabel" class="hud-readout curtain-readout">100%</span>
+        <button type="button" id="btnCurtainLengthInc" class="hud-step-btn" title="Longer spotlight length (+)" aria-label="Increase spotlight length">+</button>
+        <span class="mag-pill-sep"></span>
+        <button type="button" id="btnCurtainDimDec" class="hud-step-btn" title="Lighter curtain dim (−)" aria-label="Decrease curtain dim">−</button>
+        <span id="curtainDimLabel" class="hud-readout curtain-readout">30% dim</span>
+        <button type="button" id="btnCurtainDimInc" class="hud-step-btn" title="Darker curtain dim (+)" aria-label="Increase curtain dim">+</button>
+        <span class="mag-pill-sep"></span>
+        <button type="button" id="btnCurtainTone" class="mag-mode-btn" title="Cycle curtain shade tint (Clean / Warm / Deep)" aria-label="Cycle curtain shade tint">Tint: Clean</button>
+        <button type="button" id="btnCurtainGuide" class="mag-mode-btn active" title="Toggle thin reading ruler lines" aria-label="Toggle reading ruler guide lines">Guides</button>
+        <button type="button" id="btnCurtainFollow" class="mag-mode-btn active" title="Follow cursor or switch to Place &amp; Resize to drag edges" aria-label="Toggle Follow cursor or Place and Resize">Follow Cursor</button>
+        <button type="button" id="btnCurtainClose" class="hud-stop-btn" title="Close Focus Line Curtain (R)" aria-label="Close focus reading line curtain">✕</button>
+      </div>
+
+      <!-- Pinned Floating Reference Cards Layer (Diagram Compare Mode) -->
+      <div id="refPinsLayer" class="ref-pins-layer"></div>
+
+      <!-- 3x HD Diagram / Equation Snip Tool Overlay -->
+      <div id="snipOverlay" class="snip-overlay" hidden>
+        <div id="snipHintPill" class="mag-controls-pill snip-hint-pill">
+          <span>Drag across any diagram, table, or equation (3× HD)</span>
+          <span class="mag-pill-sep"></span>
+          <span class="snip-shortcut-hint">Esc to cancel</span>
+          <button type="button" id="btnSnipCancel" class="hud-stop-btn" title="Exit Snip Mode (Esc)" aria-label="Exit snip tool">✕</button>
+        </div>
+        <div id="snipSelectionBox" class="snip-selection-box" hidden>
+          <span id="snipSizeBadge" class="snip-size-badge"></span>
+        </div>
+        <div id="snipResultCard" class="popover-panel snip-result-card" hidden role="dialog" aria-label="Snipped diagram preview">
+          <div class="snip-result-head">
+            <span id="snipResultStatus" class="snip-status-pill">Captured 3× HD</span>
+            <button type="button" id="btnSnipResultClose" class="drawer-close" aria-label="Close snip preview">✕</button>
+          </div>
+          <div class="snip-preview-frame">
+            <canvas id="snipPreviewCanvas" class="snip-preview-canvas"></canvas>
+          </div>
+          <div class="snip-result-actions">
+            <button type="button" id="btnSnipCopy" class="btn-small sticky-save-btn">Copy 3× PNG</button>
+            <button type="button" id="btnSnipSave" class="btn-small">Save PNG</button>
+            <button type="button" id="btnSnipPin" class="btn-small">📌 Pin Card</button>
+            <button type="button" id="btnSnipAttachNote" class="btn-small">📝 Attach Note</button>
+            <button type="button" id="btnSnipAgain" class="btn-small">Snip Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Navigation Jump-Back Pill -->
+      <div id="navBackPill" class="nav-back-pill" hidden role="region" aria-label="Navigation jump back">
+        <button id="btnNavBack" class="nav-back-btn" type="button" title="Jump back to previous page (Alt+←)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span id="navBackLabel">Back to p. 1</span>
+          <span id="navBackCount" class="nav-back-count" hidden>2</span>
+        </button>
+        <button id="btnNavBackDismiss" class="nav-back-dismiss" type="button" title="Clear back history" aria-label="Clear back history">✕</button>
+      </div>
+
+      <!-- Floating Auto-Flip / Smooth Auto-Scroll Control Pill -->
+      <div id="autoPlaybackHud" class="auto-playback-hud" hidden role="region" aria-label="Auto playback controls">
+        <button id="btnHudPlayPause" class="hud-icon-btn" type="button" title="Pause / Resume" aria-label="Pause or resume">
+          <svg id="iconHudPlay" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" hidden>
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+          <svg id="iconHudPause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4.5" height="16" rx="1"/>
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1"/>
+          </svg>
+        </button>
+        <span id="hudModeLabel" class="hud-mode-label">Auto-Flip</span>
+        <button id="btnHudDec" class="hud-step-btn" type="button" title="Decrease" aria-label="Decrease">−</button>
+        <input id="hudRange" class="hud-range" type="range" min="0.5" max="30" step="0.5" value="4" aria-label="Playback rate or interval" />
+        <button id="btnHudInc" class="hud-step-btn" type="button" title="Increase" aria-label="Increase">+</button>
+        <span id="hudReadout" class="hud-readout">4s</span>
+        <button id="btnHudStop" class="hud-stop-btn" type="button" title="Stop" aria-label="Stop">✕</button>
+      </div>
+    </main>
+
+    <!-- Extended '+' Menu Popover -->
+    <div id="moreMenu" class="popover-panel more-menu" hidden>
+      <button class="menu-item" id="menuLibrary">
+        <span>Recent Books Library</span>
+        <kbd>L</kbd>
+      </button>
+      <div class="menu-divider"></div>
+      <button class="menu-item" id="menuScrollMode">
+        <span>Reading Mode</span>
+        <span class="menu-val menu-mode-chip" id="valScrollMode">Book Flip</span>
+      </button>
+      <button class="menu-item" id="menuPageMode">
+        <span>Page View</span>
+        <span class="menu-val menu-mode-chip" id="valPageMode">Double</span>
+      </button>
+      <button class="menu-item is-on" id="menuHardCover" aria-pressed="true">
+        <span>Hard Cover</span>
+        <span class="menu-switch" aria-hidden="true"><span class="menu-switch-thumb"></span></span>
+      </button>
+      <button class="menu-item" id="menuClickMode">
+        <span>Page Interaction</span>
+        <span class="menu-val menu-mode-chip" id="valClickMode">Corner + Select</span>
+      </button>
+      <button class="menu-item is-on" id="menuAutoHideBars" aria-pressed="true">
+        <span>Auto-Hide Toolbars</span>
+        <span class="menu-switch" aria-hidden="true"><span class="menu-switch-thumb"></span></span>
+      </button>
+      <button class="menu-item is-on" id="menuTwoFingerPan" aria-pressed="true">
+        <span>Two-Finger Zoom Pan</span>
+        <span class="menu-switch" aria-hidden="true"><span class="menu-switch-thumb"></span></span>
+      </button>
+      <div class="menu-divider"></div>
+      <div class="menu-auto-block" id="menuAutoBlock">
+        <div id="menuAutoFlipGroup">
+          <button type="button" class="menu-auto-head" id="menuAutoFlip" aria-pressed="false">
+            <span>Auto-Flip</span>
+            <span class="menu-toggle-end">
+              <span class="menu-val" id="valAutoFlip">4s</span>
+              <span class="menu-switch" aria-hidden="true"><span class="menu-switch-thumb"></span></span>
+            </span>
+          </button>
+          <div class="auto-control-row">
+            <button type="button" class="auto-step-btn" id="btnFlipTimeDec" title="Faster flip (-)" aria-label="Decrease auto-flip interval">−</button>
+            <input id="autoFlipRange" class="auto-range" type="range" min="0.5" max="30" step="0.5" value="4" aria-label="Auto-flip interval in seconds" />
+            <button type="button" class="auto-step-btn" id="btnFlipTimeInc" title="Slower flip (+)" aria-label="Increase auto-flip interval">+</button>
+            <label class="auto-num-wrap" title="Custom seconds (0.5–300)">
+              <input id="autoFlipInput" class="auto-num-input" type="number" min="0.5" max="300" step="0.5" value="4" aria-label="Auto-flip interval seconds" />
+              <span>s</span>
+            </label>
+          </div>
+          <div class="auto-pills" id="autoFlipPresets" role="group" aria-label="Auto-flip interval presets">
+            <button type="button" class="auto-pill" data-sec="2">2s</button>
+            <button type="button" class="auto-pill active" data-sec="4">4s</button>
+            <button type="button" class="auto-pill" data-sec="8">8s</button>
+            <button type="button" class="auto-pill" data-sec="15">15s</button>
+            <button type="button" class="auto-pill" data-sec="30">30s</button>
+          </div>
+        </div>
+        <div id="menuAutoScrollGroup" hidden>
+          <button type="button" class="menu-auto-head" id="menuAutoScrollToggle" aria-pressed="false">
+            <span>Smooth Auto-Scroll</span>
+            <span class="menu-toggle-end">
+              <span class="menu-val" id="valAutoScroll">1.0×</span>
+              <span class="menu-switch" aria-hidden="true"><span class="menu-switch-thumb"></span></span>
+            </span>
+          </button>
+          <div class="auto-control-row">
+            <button type="button" class="auto-step-btn" id="btnScrollSpeedDec" title="Slower scroll (-)" aria-label="Decrease scroll speed">−</button>
+            <input id="autoScrollRange" class="auto-range" type="range" min="0.2" max="5" step="0.1" value="1" aria-label="Auto-scroll speed multiplier" />
+            <button type="button" class="auto-step-btn" id="btnScrollSpeedInc" title="Faster scroll (+)" aria-label="Increase scroll speed">+</button>
+            <label class="auto-num-wrap" title="Custom speed multiplier (0.2×–5.0×)">
+              <input id="autoScrollInput" class="auto-num-input" type="number" min="0.2" max="5" step="0.1" value="1" aria-label="Auto-scroll speed multiplier" />
+              <span>×</span>
+            </label>
+          </div>
+          <div class="auto-pills" id="autoScrollPresets" role="group" aria-label="Auto-scroll speed presets">
+            <button type="button" class="auto-pill" data-speed="0.5">0.5×</button>
+            <button type="button" class="auto-pill active" data-speed="1">1.0×</button>
+            <button type="button" class="auto-pill" data-speed="1.5">1.5×</button>
+            <button type="button" class="auto-pill" data-speed="2.5">2.5×</button>
+            <button type="button" class="auto-pill" data-speed="4">4.0×</button>
+          </div>
+        </div>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="menu-sound-block">
+        <div class="menu-sound-head">
+          <span>Page Turn Sound</span>
+          <span class="menu-val" id="valSoundPreset">Soft Book</span>
+        </div>
+        <div class="sound-pills" id="soundPresetPills" role="radiogroup" aria-label="Page turn sound preset">
+          <button type="button" class="sound-pill active" data-sound="uppbeat-book" title="Soft Book Page (Tomas Herudek)">Soft Book Page</button>
+          <button type="button" class="sound-pill" data-sound="small-page" title="Small Page Flip">Small Page Flip</button>
+          <button type="button" class="sound-pill" data-sound="classic-synth" title="Classic 3-Stage Paper Synth">Classic Synth</button>
+          <button type="button" class="sound-pill" data-sound="off" title="Mute page turn sound">Mute</button>
+        </div>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="menu-sound-block menu-ambient-block">
+        <div class="menu-sound-head">
+          <span>Background Ambient Sounds</span>
+          <span class="menu-val" id="valAmbientSound">Off</span>
+        </div>
+        <div class="ambient-select-wrap">
+          <select id="ambientPresetSelect" class="ambient-sound-select" aria-label="Background Ambient Sounds">
+            <option value="off">Off</option>
+          </select>
+        </div>
+        <div class="auto-control-row menu-paper-row menu-ambient-vol-row is-dimmed" id="ambientVolRow">
+          <button type="button" class="auto-step-btn" id="btnAmbientVolDec" title="Quieter ambience (−)" aria-label="Decrease ambient volume">−</button>
+          <input id="ambientVolRange" class="auto-range" type="range" min="0" max="100" step="2" value="30" aria-label="Ambient focus sound volume" />
+          <button type="button" class="auto-step-btn" id="btnAmbientVolInc" title="Louder ambience (+)" aria-label="Increase ambient volume">+</button>
+          <span class="menu-val ambient-vol-readout" id="valAmbientVol">30%</span>
+        </div>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="menu-sound-block menu-paper-block">
+        <div class="menu-sound-head">
+          <span>Paper Warmth</span>
+          <span class="menu-val" id="valPaperWarmth">Crisp</span>
+        </div>
+        <div class="auto-control-row menu-paper-row">
+          <button type="button" class="auto-step-btn" id="btnPaperWarmDec" title="Cooler paper (−)" aria-label="Decrease paper warmth">−</button>
+          <input id="paperWarmthRange" class="auto-range paper-warmth-range" type="range" min="0" max="100" step="1" value="0" aria-label="Paper warmth sepia slider" />
+          <button type="button" class="auto-step-btn" id="btnPaperWarmInc" title="Warmer paper (+)" aria-label="Increase paper warmth">+</button>
+        </div>
+        <div class="auto-pills paper-presets" id="paperWarmthPresets" role="group" aria-label="Paper tint presets">
+          <button type="button" class="auto-pill active" data-warm="0">Crisp</button>
+          <button type="button" class="auto-pill" data-warm="28">Ivory</button>
+          <button type="button" class="auto-pill" data-warm="58">Cream</button>
+          <button type="button" class="auto-pill" data-warm="92">Sepia</button>
+        </div>
+        <button type="button" class="menu-item menu-paper-grain-btn" id="menuPaperGrain" aria-pressed="false">
+          <span>Paper Fiber Texture</span>
+          <span class="menu-toggle-end">
+            <span class="menu-val" id="valPaperGrain"></span>
+            <span class="menu-switch" aria-hidden="true"><span class="menu-switch-thumb"></span></span>
+          </span>
+        </button>
+        <div class="paper-fiber-controls is-dimmed" id="paperFiberControls">
+          <div class="auto-control-row menu-paper-row">
+            <button type="button" class="auto-step-btn" id="btnPaperGrainDec" title="Softer paper fiber (−)" aria-label="Decrease paper fiber intensity">−</button>
+            <input id="paperGrainRange" class="auto-range" type="range" min="10" max="100" step="5" value="50" aria-label="Paper fiber intensity" />
+            <button type="button" class="auto-step-btn" id="btnPaperGrainInc" title="Stronger paper fiber (+)" aria-label="Increase paper fiber intensity">+</button>
+            <label class="auto-num-wrap" title="Fiber intensity (10–100%)">
+              <input id="paperGrainInput" class="auto-num-input" type="number" min="10" max="100" step="5" value="50" aria-label="Paper fiber intensity percentage" />
+              <span>%</span>
+            </label>
+          </div>
+          <div class="auto-pills paper-presets" id="paperGrainStylePills" role="group" aria-label="Paper fiber stock style">
+            <button type="button" class="auto-pill active" data-style="cotton">Cotton</button>
+            <button type="button" class="auto-pill" data-style="linen">Linen</button>
+            <button type="button" class="auto-pill" data-style="parchment">Parchment</button>
+            <button type="button" class="auto-pill" data-style="kraft">Kraft</button>
+          </div>
+          <div class="menu-sound-head menu-grain-scale-head">
+            <span>Grain Scale</span>
+            <span class="menu-val" id="valPaperScale">160px</span>
+          </div>
+          <div class="auto-control-row menu-paper-row">
+            <button type="button" class="auto-step-btn" id="btnPaperScaleDec" title="Finer grain scale (−)" aria-label="Decrease paper grain scale">−</button>
+            <input id="paperGrainScaleRange" class="auto-range" type="range" min="90" max="280" step="5" value="160" aria-label="Paper grain size in pixels" />
+            <button type="button" class="auto-step-btn" id="btnPaperScaleInc" title="Coarser grain scale (+)" aria-label="Increase paper grain scale">+</button>
+            <label class="auto-num-wrap" title="Grain tile scale (90–280px)">
+              <input id="paperGrainScaleInput" class="auto-num-input" type="number" min="90" max="280" step="5" value="160" aria-label="Paper grain scale pixels" />
+              <span>px</span>
+            </label>
+          </div>
+          <div class="auto-pills paper-scale-pills" id="paperGrainScalePills" role="group" aria-label="Paper grain scale presets">
+            <button type="button" class="auto-pill" data-scale="110">Fine</button>
+            <button type="button" class="auto-pill active" data-scale="160">Med</button>
+            <button type="button" class="auto-pill" data-scale="235">Coarse</button>
+          </div>
+        </div>
+      </div>
+      <div class="menu-divider"></div>
+      <div class="menu-theme-row">
+        <span>Backdrop</span>
+        <div class="theme-dots">
+          <button class="theme-dot active" data-theme="charcoal" style="background:#4c4c4c" title="FlipHTML5 Charcoal"></button>
+          <button class="theme-dot" data-theme="slate" style="background:#323232" title="Deep Slate"></button>
+          <button class="theme-dot" data-theme="obsidian" style="background:#191a1d" title="Night Dark"></button>
+          <button class="theme-dot" data-theme="warm" style="background:#d9d3c7" title="Warm Paper"></button>
+        </div>
+      </div>
+      <div class="menu-divider"></div>
+      <button type="button" id="btnShortcutsApp" class="menu-item">
+        <span>Keyboard Shortcuts</span>
+        <span class="menu-val">? ›</span>
+      </button>
+      <button type="button" id="btnAboutApp" class="menu-item">
+        <span>About FlipBook Reader</span>
+        <span class="menu-val">v1.0.0 ›</span>
+      </button>
+      <div class="menu-about" id="menuAboutCard" role="button" tabindex="0" title="About FlipBook Reader">
+        <div class="about-app-name">FlipBook Reader</div>
+        <div class="about-org">OpenFrontier Labs</div>
+        <div class="about-dev">Developed by Anurag Pareek</div>
+      </div>
+    </div>
+
+    <!-- Bottom Thumbnails Filmstrip (FlipHTML5 Popular style) -->
+    <section id="thumbnailsStrip" class="thumbnails-strip" hidden>
+      <div class="thumb-header">
+        <span>Page Thumbnails</span>
+        <button id="btnCloseThumbs" class="drawer-close" aria-label="Close thumbnails">✕</button>
+      </div>
+      <div class="thumb-track-wrap">
+        <button id="btnThumbPrev" class="thumb-scroll-btn" aria-label="Scroll thumbnails left">‹</button>
+        <div id="thumbScroller" class="thumb-scroller"></div>
+        <button id="btnThumbNext" class="thumb-scroll-btn" aria-label="Scroll thumbnails right">›</button>
+      </div>
+    </section>
+
+    <!-- Slide-over Drawer (Contents / Search / Saves / Text) -->
+    <aside id="sideDrawer" class="side-drawer" hidden>
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-tab="toc">Contents</button>
+        <button class="drawer-tab" data-tab="search">Search</button>
+        <button class="drawer-tab" data-tab="bookmarks">Saves</button>
+        <button class="drawer-tab" data-tab="text">Text</button>
+        <button id="btnCloseDrawer" class="drawer-close" aria-label="Close panel">✕</button>
+      </div>
+
+      <div id="paneToc" class="drawer-pane active">
+        <div id="tocList" class="toc-list"></div>
+      </div>
+
+      <div id="paneSearch" class="drawer-pane">
+        <form id="searchForm" class="search-form">
+          <input id="searchInput" type="search" placeholder="Search text in book…" autocomplete="off" />
+          <button type="submit">Go</button>
+        </form>
+        <div id="searchStatus" class="search-status"></div>
+        <div id="searchResults" class="search-results"></div>
+      </div>
+
+      <div id="paneBookmarks" class="drawer-pane">
+        <div class="bookmarks-actions sticky-drawer-actions saves-add-actions">
+          <button id="btnToggleCurrentBookmark" class="btn-small">+ Bookmark</button>
+          <button id="btnAddStickyTabDrawer" class="btn-small sticky-drawer-add-btn">+ Sticky Tab</button>
+          <button id="btnAddMarginNoteDrawer" class="btn-small margin-drawer-add-btn">+ Sticky Note</button>
+        </div>
+        <div class="bookmarks-actions hl-actions-head">
+          <span id="savesSummary">0 saved</span>
+          <div class="hl-header-btns">
+            <button id="btnToggleNotesView" class="btn-small" title="View highlights and sticky notes as study notes">Notes View</button>
+            <button id="btnCopyPageNotes" class="btn-small" hidden title="Copy Markdown study notes to clipboard">Copy MD</button>
+            <button id="btnExportMarkdown" class="btn-small" hidden title="Download Markdown study export (.md)">Export .md</button>
+          </div>
+        </div>
+        <div id="savesCategoryChips" class="saves-cat-chips" role="group" aria-label="Filter saves by type"></div>
+        <div class="hl-filter-bar">
+          <div id="hlPageChips" class="hl-page-chips"></div>
+          <select id="hlPageSelect" class="hl-page-select" aria-label="Filter saves by page">
+            <option value="">All Pages</option>
+          </select>
+        </div>
+        <div id="bookmarksList" class="bookmarks-list"></div>
+        <div id="hlNotesSheet" class="hl-notes-sheet" hidden></div>
+        <div class="saves-clear-row" id="savesClearRow" hidden>
+          <button id="btnClearPageHighlights" class="btn-small btn-danger-subtle" hidden title="Delete highlights &amp; notes on selected page">Clear Page Notes</button>
+          <button id="btnClearHighlights" class="btn-small btn-danger-subtle" hidden title="Delete all highlights &amp; notes">Clear Notes/HL</button>
+        </div>
+      </div>
+
+      <div id="paneText" class="drawer-pane">
+        <div class="text-pane-actions">
+          <span id="textPaneLabel">Current Spread Text</span>
+          <button id="btnCopySpreadText" class="btn-small">Copy Text</button>
+        </div>
+        <pre id="pageTextPreview" class="page-text-preview"></pre>
+      </div>
+    </aside>
+
+    <!-- Recent Books Library Modal -->
+    <div id="libraryModal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Book Library</h2>
+          <button id="btnCloseLibrary" class="drawer-close">✕</button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btnModalPickPdf" class="btn-primary">Open PDF File…</button>
+        </div>
+        <div id="libraryList" class="library-list"></div>
+      </div>
+    </div>
+
+    <!-- Dedicated Keyboard & Gesture Shortcuts Modal -->
+    <div id="shortcutsModal" class="modal-backdrop" hidden>
+      <div class="modal-card shortcuts-modal-card" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+        <div class="modal-head">
+          <h2 id="shortcutsModalTitle">Keyboard &amp; Gesture Shortcuts</h2>
+          <button type="button" id="btnCloseShortcuts" class="drawer-close" aria-label="Close Shortcuts">✕</button>
+        </div>
+        <div class="shortcuts-grid">
+          <section class="shortcuts-group">
+            <h3 class="shortcuts-group-title">Navigation</h3>
+            <div class="shortcut-row"><span>Next / Previous page</span><span class="shortcut-keys"><kbd>←</kbd><kbd>→</kbd></span></div>
+            <div class="shortcut-row"><span>Page Up / Page Down</span><span class="shortcut-keys"><kbd>PgUp</kbd><kbd>PgDn</kbd></span></div>
+            <div class="shortcut-row"><span>First / Last page</span><span class="shortcut-keys"><kbd>Home</kbd><kbd>End</kbd></span></div>
+            <div class="shortcut-row"><span>Jump back in history</span><span class="shortcut-keys"><kbd>Alt</kbd><kbd>←</kbd></span></div>
+            <div class="shortcut-row"><span>Play / Pause Auto-Scroll</span><span class="shortcut-keys"><kbd>Space</kbd></span></div>
+          </section>
+          <section class="shortcuts-group">
+            <h3 class="shortcuts-group-title">Zoom &amp; Display</h3>
+            <div class="shortcut-row"><span>Zoom in / out / reset</span><span class="shortcut-keys"><kbd>+</kbd><kbd>-</kbd><kbd>0</kbd></span></div>
+            <div class="shortcut-row"><span>Pinch zoom at pointer</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+Scroll</span></div>
+            <div class="shortcut-row"><span>Smart toggle zoom</span><span class="shortcut-keys"><kbd>2-Finger Dbl-Click</kbd></span></div>
+            <div class="shortcut-row"><span>Full Screen</span><span class="shortcut-keys"><kbd>F</kbd> or <kbd>F11</kbd></span></div>
+            <div class="shortcut-row"><span>Dark Mode reading</span><span class="shortcut-keys"><kbd>D</kbd></span></div>
+          </section>
+          <section class="shortcuts-group">
+            <h3 class="shortcuts-group-title">Reading Tools</h3>
+            <div class="shortcut-row"><span>Magnifying Glass lens</span><span class="shortcut-keys"><kbd>M</kbd></span></div>
+            <div class="shortcut-row"><span>Focus Line Curtain</span><span class="shortcut-keys"><kbd>R</kbd></span></div>
+            <div class="shortcut-row"><span>Move Curtain up / down</span><span class="shortcut-keys"><kbd>↑</kbd><kbd>↓</kbd></span></div>
+            <div class="shortcut-row"><span>Snip diagram (3× HD)</span><span class="shortcut-keys"><kbd>S</kbd></span></div>
+            <div class="shortcut-row"><span>Paper fiber texture</span><span class="shortcut-keys"><kbd>G</kbd></span></div>
+          </section>
+          <section class="shortcuts-group">
+            <h3 class="shortcuts-group-title">Panels, Notes &amp; Files</h3>
+            <div class="shortcut-row"><span>Search inside PDF</span><span class="shortcut-keys"><kbd>Ctrl+F</kbd></span></div>
+            <div class="shortcut-row"><span>Open PDF / Book Library</span><span class="shortcut-keys"><kbd>Ctrl+O</kbd> / <kbd>L</kbd></span></div>
+            <div class="shortcut-row"><span>Reader Panel &amp; Thumbnails</span><span class="shortcut-keys"><kbd>H</kbd> / <kbd>T</kbd></span></div>
+            <div class="shortcut-row"><span>Drop Margin Sticky Note</span><span class="shortcut-keys"><kbd>Alt</kbd>+Click</span></div>
+            <div class="shortcut-row"><span>Close panel / reset zoom</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Look Up / Quick Translate Fallback Modal (for regular browsers) -->
+    <div id="lookupModal" class="modal-backdrop" hidden>
+      <div class="modal-card lookup-modal-card" role="dialog" aria-modal="true" aria-labelledby="lookupWordTitle">
+        <div class="modal-head">
+          <h2 id="lookupWordTitle">Look Up</h2>
+          <button type="button" id="btnCloseLookup" class="drawer-close" aria-label="Close Look Up">✕</button>
+        </div>
+        <div id="lookupPhonetic" class="lookup-phonetic" hidden></div>
+        <div id="lookupBody" class="lookup-body">Loading definition…</div>
+        <div class="lookup-actions">
+          <a id="lookupWebDictLink" class="btn-secondary lookup-ext-link" target="_blank" rel="noopener noreferrer">Dictionary Web ↗</a>
+          <a id="lookupTranslateLink" class="btn-primary lookup-ext-link" target="_blank" rel="noopener noreferrer">Translate ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- About FlipBook Reader Modal -->
+    <div id="aboutModal" class="modal-backdrop" hidden>
+      <div class="modal-card about-modal-card" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+        <div class="modal-head">
+          <h2 id="aboutModalTitle">About FlipBook Reader</h2>
+          <button type="button" id="btnCloseAbout" class="drawer-close" aria-label="Close About">✕</button>
+        </div>
+        <div class="about-modal-hero">
+          <div class="about-badge">Version 1.0.0</div>
+          <div class="about-hero-title">FlipBook Reader</div>
+          <div class="about-hero-byline">OpenFrontier Labs · Developed by Anurag Pareek</div>
+        </div>
+        <p class="about-desc">
+          FlipBook Reader is built by <strong>OpenFrontier Labs</strong> and developed by <strong>Anurag Pareek</strong> — a tactile digital book reader featuring realistic corner-curl page physics, study highlights, sticky notes, magnifier lens, and ambient focus tools.
+        </p>
+        <div class="about-meta-grid">
+          <div class="about-meta-pill">
+            <span class="about-meta-k">Organization</span>
+            <span class="about-meta-v">OpenFrontier Labs</span>
+          </div>
+          <div class="about-meta-pill">
+            <span class="about-meta-k">Developer</span>
+            <span class="about-meta-v">Anurag Pareek</span>
+          </div>
+        </div>
+        <div class="about-footer">
+          <span>© 2026 OpenFrontier Labs.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sleek FlipHTML5 Popular Bottom Toolbar -->
+    <footer class="bottom-bar" id="bottomBar">
+      <div class="bottom-left">
+        <button id="btnMore" class="bar-btn" title="More Tools & Settings" aria-label="More Tools">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M12 4a1.35 1.35 0 0 1 1.35 1.35v5.3h5.3a1.35 1.35 0 1 1 0 2.7h-5.3v5.3a1.35 1.35 0 1 1-2.7 0v-5.3h-5.3a1.35 1.35 0 1 1 0-2.7h5.3v-5.3A1.35 1.35 0 0 1 12 4Z"/>
+          </svg>
+        </button>
+
+        <button id="btnThumbs" class="bar-btn" title="Page Thumbnails (T)" aria-label="Thumbnails">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.6"/>
+            <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.6"/>
+            <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.6"/>
+            <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="1.6"/>
+          </svg>
+        </button>
+
+        <div class="page-counter-wrap" title="Click to jump to page">
+          <input id="pageInput" class="page-input" type="text" value="0/0" aria-label="Page number" autocomplete="off" />
+        </div>
+
+        <button id="btnFirstPage" class="bar-btn" title="First Page (Home)" aria-label="First Page" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <rect x="4.5" y="4.5" width="2.6" height="15" rx="1.3"/>
+            <path d="M18.2 5.4a1.2 1.2 0 0 1 0 1.8L12.7 12l5.5 4.8a1.2 1.2 0 1 1-1.6 1.8l-6.6-5.7a1.2 1.2 0 0 1 0-1.8l6.6-5.7a1.2 1.2 0 0 1 1.6 0Z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="bottom-center">
+        <div class="scrubber-wrap">
+          <div id="scrubberTooltip" class="scrubber-tooltip" hidden>1</div>
+          <input id="pageScrubber" class="page-scrubber" type="range" min="1" max="1" value="1" aria-label="Page slider" />
+        </div>
+      </div>
+
+      <div class="bottom-right">
+        <button id="btnLastPage" class="bar-btn" title="Last Page (End)" aria-label="Last Page" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M5.8 5.4a1.2 1.2 0 0 1 1.6 0l6.6 5.7a1.2 1.2 0 0 1 0 1.8l-6.6 5.7a1.2 1.2 0 1 1-1.6-1.8l5.5-4.8-5.5-4.8a1.2 1.2 0 0 1 0-1.8Z"/>
+            <rect x="16.9" y="4.5" width="2.6" height="15" rx="1.3"/>
+          </svg>
+        </button>
+
+        <button id="btnSound" class="bar-btn" title="Page Flip Sound" aria-label="Toggle sound">
+          <svg id="iconSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M11.6 4.4a1 1 0 0 1 1.4.92v13.36a1 1 0 0 1-1.64.77L6.7 15.5H3.5A1.5 1.5 0 0 1 2 14v-4a1.5 1.5 0 0 1 1.5-1.5h3.2l4.9-4.1ZM16.1 8.1a1.1 1.1 0 0 1 1.55.02 5.45 5.45 0 0 1 0 7.76 1.1 1.1 0 1 1-1.56-1.55 3.25 3.25 0 0 0 0-4.66 1.1 1.1 0 0 1 .01-1.57Zm2.92-2.9a1.1 1.1 0 0 1 1.55.02 9.55 9.55 0 0 1 0 13.56 1.1 1.1 0 0 1-1.56-1.55 7.35 7.35 0 0 0 0-10.46 1.1 1.1 0 0 1 .01-1.57Z"/>
+          </svg>
+          <svg id="iconSoundOff" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" hidden>
+            <path d="M11.6 4.4a1 1 0 0 1 1.4.92v13.36a1 1 0 0 1-1.64.77L6.7 15.5H3.5A1.5 1.5 0 0 1 2 14v-4a1.5 1.5 0 0 1 1.5-1.5h3.2l4.9-4.1ZM15.72 8.72a1.1 1.1 0 0 1 1.56 0L19 10.44l1.72-1.72a1.1 1.1 0 0 1 1.56 1.56L20.56 12l1.72 1.72a1.1 1.1 0 1 1-1.56 1.56L19 13.56l-1.72 1.72a1.1 1.1 0 1 1-1.56-1.56L17.44 12l-1.72-1.72a1.1 1.1 0 0 1 0-1.56Z"/>
+          </svg>
+        </button>
+
+        <button id="btnFullscreen" class="bar-btn" title="Fullscreen (F)" aria-label="Fullscreen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M14.5 3.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1.7.7l-1.7-1.68-3.45 3.44a1.1 1.1 0 0 1-1.56-1.56l3.44-3.44-1.68-1.7a1 1 0 0 1 .65-.76ZM9.5 20.5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1.7-.7l1.7 1.68 3.45-3.44a1.1 1.1 0 0 1 1.56 1.56l-3.44 3.44 1.68 1.7a1 1 0 0 1-.65.76Z"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <div id="appToast" class="app-toast" hidden role="status" aria-live="polite"></div>
+    <input id="fileInputHidden" class="sr-only" type="file" accept="application/pdf,.pdf" tabindex="-1" aria-hidden="true" />
+  </div>
+
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

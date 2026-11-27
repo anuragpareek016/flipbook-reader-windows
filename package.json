@@ -1,0 +1,77 @@
+{
+  "name": "flipbook-reader-windows",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FlipBook Reader for Windows — Tactile 3D PDF reader by OpenFrontier Labs",
+  "author": "OpenFrontier Labs <anuragpareek016@users.noreply.github.com>",
+  "license": "MIT",
+  "main": "dist-app/electron/main.cjs",
+  "scripts": {
+    "build:icon": "node scripts/make-ico.mjs build/icon.ico",
+    "build:bundle": "node scripts/build-bundle.mjs",
+    "start": "node scripts/build-bundle.mjs && electron dist-app/electron/main.cjs",
+    "pack:win": "node scripts/make-ico.mjs build/icon.ico && node scripts/build-bundle.mjs && electron-builder --win dir --x64",
+    "dist:win": "node scripts/make-ico.mjs build/icon.ico && node scripts/build-bundle.mjs && electron-builder --win nsis portable --x64"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "electron": "^33.4.0",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.2"
+  },
+  "build": {
+    "appId": "com.openfrontierlabs.flipbookreader",
+    "productName": "FlipBook Reader",
+    "copyright": "© 2026 OpenFrontier Labs.",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-app/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "FlipBook-Reader-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "FlipBook-Reader-Setup-${version}-win-${arch}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FlipBook Reader"
+    },
+    "portable": {
+      "artifactName": "FlipBook-Reader-Portable-${version}-win-${arch}.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "PDF Document",
+        "role": "Viewer"
+      }
+    ]
+  }
+}
